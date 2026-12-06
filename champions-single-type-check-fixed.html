@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>1体タイプ相性チェック</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" type="image/png" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="タイプ相性">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F2F4F8; --surface:#FFFFFF; --ink:#141B2E; --muted:#5B657D;
+  --line:#D3D9E6; --soft:#E7EBF3; --accent:#2450F5;
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1220; --surface:#182033; --ink:#EAEFFA; --muted:#9AA6C2;
+    --line:#2B3653; --soft:#222B44; --accent:#8FA8FF;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --surface:#182033; --ink:#EAEFFA; --muted:#9AA6C2;
+  --line:#2B3653; --soft:#222B44; --accent:#8FA8FF;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit;}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font); font-weight:500; line-height:1.5;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px;}
+
+.wrap{max-width:720px; margin:0 auto; padding:18px 12px 48px;}
+h1{margin:0; font-size:22px; font-weight:900; letter-spacing:.01em;}
+.sub{margin:2px 0 0; color:var(--muted); font-size:13px;}
+h2{margin:0; font-size:15px; font-weight:900;}
+.hint{color:var(--muted); font-size:12px;}
+.sech{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+
+/* ---- hero orb ---- */
+.hero{display:flex; align-items:center; gap:16px; margin-top:20px; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
+.orb{
+  position:relative; flex:none; width:84px; height:84px; border-radius:50%;
+  border:3px dashed var(--muted); background:transparent;
+}
+.orb.on{border:3px solid var(--ink);}
+.orb.two::before{
+  content:""; position:absolute; left:0; right:0; top:50%; height:3px;
+  background:var(--ink); transform:translateY(-1.5px); z-index:1;
+}
+.orb::after{
+  content:""; position:absolute; inset:0; margin:auto;
+  width:34%; height:34%; border-radius:50%; background:var(--surface);
+  border:3px solid var(--ink);
+}
+.orb:not(.on)::after{border-color:var(--muted);}
+.htxt{min-width:0;}
+.hname{font-size:20px; font-weight:900; line-height:1.3;}
+.hname.none{font-size:15px; color:var(--muted); font-weight:700;}
+.hsub{margin-top:2px; font-size:12px; color:var(--muted);}
+.htypes{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+
+/* ---- palette ---- */
+.panel{margin-top:14px; padding:14px 12px 12px; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
+.palette{display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px; margin-top:10px;}
+.tp{border:0; min-height:44px; border-radius:10px; font-size:13px; font-weight:700; padding:0 4px;}
+.tp.sel{box-shadow:0 0 0 3px var(--surface), 0 0 0 5px var(--ink);}
+.tp.sel::before{content:"✓ "; font-weight:900;}
+.acts{display:flex; gap:8px; margin-top:12px;}
+.ghost{
+  border:1px solid var(--line); background:var(--surface); border-radius:10px;
+  padding:0 14px; min-height:44px; font-size:13px; font-weight:700;
+}
+
+/* ---- results ---- */
+.results{margin-top:26px;}
+.seg{display:flex; gap:3px; padding:3px; margin-top:10px; background:var(--soft); border-radius:11px;}
+.seg button{
+  flex:1; border:0; background:transparent; border-radius:8px; min-height:42px;
+  font-size:13.5px; font-weight:700; color:var(--muted); padding:0 4px;
+}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.18);}
+
+.c0{--c:125 138 168;} .c25{--c:14 138 75;} .c5{--c:70 180 110;}
+.c1{--c:128 138 160;} .c2{--c:245 159 0;} .c4{--c:224 49 49;}
+
+.grp{
+  margin-top:10px; padding:10px 12px 12px; background:var(--surface);
+  border:1px solid var(--line); border-left:6px solid rgb(var(--c)); border-radius:12px;
+}
+.gh{display:flex; align-items:baseline; gap:8px;}
+.gm{font-size:18px; font-weight:900; min-width:2.2em;}
+.gn{font-size:14px; font-weight:900;}
+.gc{margin-left:auto; font-size:12px; color:var(--muted); font-weight:700;}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+.tb{
+  display:inline-block; padding:5px 12px; border-radius:8px; font-size:13px; font-weight:700;
+  line-height:1.4; white-space:nowrap;
+}
+.none{color:var(--muted); font-size:13px; opacity:.7;}
+.grp.dim{opacity:.85;}
+.grp.dim .gm, .grp.dim .gn{color:var(--muted);}
+
+.sect{margin-top:16px; font-size:14px; font-weight:900; display:flex; align-items:center; gap:8px;}
+.sect .tb{padding:3px 10px; font-size:12px;}
+.empty{margin-top:14px; padding:22px 14px; text-align:center; color:var(--muted); font-size:14px; border:1px dashed var(--line); border-radius:12px;}
+.foot{margin-top:18px; color:var(--muted); font-size:12px; line-height:1.7;}
+
+@media (min-width:520px){
+  .wrap{padding-top:28px;}
+  h1{font-size:26px;}
+  .hname{font-size:24px;}
+  .orb{width:96px; height:96px;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tp,.seg button{transition:box-shadow .12s ease, background-color .12s ease;}
+}
+
+/* ---- radial type segments ---- */
+.orb{ overflow:hidden; }
+.hide{display:none !important;}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>1体タイプ相性チェック</h1>
+    <p class="sub">ポケモンチャンピオンズ（18タイプ）。受けるときは自分のタイプ、攻めるときは覚えさせる技のタイプを選びます。</p>
+  </header>
+
+  <div class="seg" role="group" aria-label="モード切り替え" style="margin-top:18px">
+    <button type="button" data-tab="def" aria-pressed="true">受ける（防御）</button>
+    <button type="button" data-tab="atk" aria-pressed="false">攻める（技のタイプ）</button>
+  </div>
+
+  <section class="panel" aria-labelledby="pt">
+    <div class="sech"><h2 id="pt">自分のタイプ</h2><span class="hint" id="phint">3つ目を選ぶと古い方が外れます</span></div>
+    <div class="palette" id="palette"></div>
+    <div class="acts"><button type="button" class="ghost" id="clear">選択をクリア</button></div>
+  </section>
+
+  <section class="hero" aria-live="polite">
+    <span class="orb" id="orb"></span>
+    <div class="htxt">
+      <div class="hname none" id="hname">タイプを選んでください</div>
+      <div class="hsub" id="hsub">2つまで選べます</div>
+    </div>
+  </section>
+
+  <section class="results" aria-labelledby="rt">
+    <h2 id="rt">相性</h2>
+    <div id="out"></div>
+    <p class="foot" id="foot"></p>
+  </section>
+</main>
+
+<script>
+(function(){
+  const TYPES=[
+    {n:'ノーマル',c:'#A8A77A'},{n:'ほのお',c:'#EE8130'},{n:'みず',c:'#6390F0'},
+    {n:'でんき',c:'#F7D02C'},{n:'くさ',c:'#7AC74C'},{n:'こおり',c:'#96D9D6'},
+    {n:'かくとう',c:'#C22E28'},{n:'どく',c:'#A33EA1'},{n:'じめん',c:'#E2BF65'},
+    {n:'ひこう',c:'#A98FF3'},{n:'エスパー',c:'#F95587'},{n:'むし',c:'#A6B91A'},
+    {n:'いわ',c:'#B6A136'},{n:'ゴースト',c:'#735797'},{n:'ドラゴン',c:'#6F35FC'},
+    {n:'あく',c:'#705746'},{n:'はがね',c:'#B7B7CE'},{n:'フェアリー',c:'#D685AD'}
+  ];
+  const IDX={}; TYPES.forEach((t,i)=>IDX[t.n]=i);
+
+  const RULES={
+    'ノーマル':{se:[],nve:['いわ','はがね'],no:['ゴースト']},
+    'ほのお':{se:['くさ','こおり','むし','はがね'],nve:['ほのお','みず','いわ','ドラゴン'],no:[]},
+    'みず':{se:['ほのお','じめん','いわ'],nve:['みず','くさ','ドラゴン'],no:[]},
+    'でんき':{se:['みず','ひこう'],nve:['でんき','くさ','ドラゴン'],no:['じめん']},
+    'くさ':{se:['みず','じめん','いわ'],nve:['ほのお','くさ','どく','ひこう','むし','ドラゴン','はがね'],no:[]},
+    'こおり':{se:['くさ','じめん','ひこう','ドラゴン'],nve:['ほのお','みず','こおり','はがね'],no:[]},
+    'かくとう':{se:['ノーマル','こおり','いわ','あく','はがね'],nve:['どく','ひこう','エスパー','むし','フェアリー'],no:['ゴースト']},
+    'どく':{se:['くさ','フェアリー'],nve:['どく','じめん','いわ','ゴースト'],no:['はがね']},
+    'じめん':{se:['ほのお','でんき','どく','いわ','はがね'],nve:['くさ','むし'],no:['ひこう']},
+    'ひこう':{se:['くさ','かくとう','むし'],nve:['でんき','いわ','はがね'],no:[]},
+    'エスパー':{se:['かくとう','どく'],nve:['エスパー','はがね'],no:['あく']},
+    'むし':{se:['くさ','エスパー','あく'],nve:['ほのお','かくとう','どく','ひこう','ゴースト','はがね','フェアリー'],no:[]},
+    'いわ':{se:['ほのお','こおり','ひこう','むし'],nve:['かくとう','じめん','はがね'],no:[]},
+    'ゴースト':{se:['エスパー','ゴースト'],nve:['あく'],no:['ノーマル']},
+    'ドラゴン':{se:['ドラゴン'],nve:['はがね'],no:['フェアリー']},
+    'あく':{se:['エスパー','ゴースト'],nve:['かくとう','あく','フェアリー'],no:[]},
+    'はがね':{se:['こおり','いわ','フェアリー'],nve:['ほのお','みず','でんき','はがね'],no:[]},
+    'フェアリー':{se:['かくとう','ドラゴン','あく'],nve:['ほのお','どく','はがね'],no:[]}
+  };
+  const CHART=TYPES.map(()=>TYPES.map(()=>1));
+  Object.keys(RULES).forEach(a=>{
+    const r=RULES[a], ai=IDX[a];
+    r.se.forEach(d=>CHART[ai][IDX[d]]=2);
+    r.nve.forEach(d=>CHART[ai][IDX[d]]=0.5);
+    r.no.forEach(d=>CHART[ai][IDX[d]]=0);
+  });
+
+  // shown from worst-for-me to best-for-me (defense)
+  const CATS=[
+    {k:4,cls:'c4',mult:'×4',name:'ちょうばつぐん'},
+    {k:2,cls:'c2',mult:'×2',name:'こうかばつぐん'},
+    {k:1,cls:'c1',mult:'×1',name:'こうかあり',dim:true},
+    {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ'},
+    {k:0.25,cls:'c25',mult:'×¼',name:'かなりいまひとつ'},
+    {k:0,cls:'c0',mult:'×0',name:'効果なし'}
+  ];
+
+  const KEY='pc1Types', KEYM='pc1Moves';
+  let sel=[], moves=[], tab='def';
+  try{
+    const s1=JSON.parse(localStorage.getItem(KEY));
+    if(Array.isArray(s1)&&s1.length<=2&&new Set(s1).size===s1.length&&s1.every(i=>Number.isInteger(i)&&i>=0&&i<18)) sel=s1;
+    const s2=JSON.parse(localStorage.getItem(KEYM));
+    if(Array.isArray(s2)&&s2.length<=4&&new Set(s2).size===s2.length&&s2.every(i=>Number.isInteger(i)&&i>=0&&i<18)) moves=s2;
+  }catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(sel));localStorage.setItem(KEYM,JSON.stringify(moves));}catch(e){}}
+
+  const $=s=>document.querySelector(s);
+  function fg(hex){
+    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    return (0.299*r+0.587*g+0.114*b)>150?'#141B2E':'#FFFFFF';
+  }
+  function tb(i){
+    const t=TYPES[i];
+    return '<span class="tb" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</span>';
+  }
+  function orbBackground(ts){
+    if(!ts.length) return 'transparent';
+    if(ts.length===1){
+      return 'linear-gradient(to bottom, '+TYPES[ts[0]].c+' 0 50%, transparent 50% 100%)';
+    }
+    const step=360/ts.length;
+    const stops=[];
+    ts.forEach((i,n)=>{
+      const start=(n*step).toFixed(3);
+      const end=((n+1)*step).toFixed(3);
+      stops.push(TYPES[i].c+' '+start+'deg '+end+'deg');
+    });
+    return 'conic-gradient(from -90deg, '+stops.join(', ')+')';
+  }
+
+  function group(c,list){
+    return '<div class="grp '+c.cls+(c.dim?' dim':'')+'">'
+      +'<div class="gh"><span class="gm">'+c.mult+'</span><span class="gn">'+c.name+'</span><span class="gc">'+list.length+'タイプ</span></div>'
+      +'<div class="chips">'+(list.length?list.map(tb).join(''):'<span class="none">なし</span>')+'</div>'
+      +'</div>';
+  }
+
+  function renderDef(){
+    const b={0:[],0.25:[],0.5:[],1:[],2:[],4:[]};
+    TYPES.forEach((_,a)=>{
+      let m=1; sel.forEach(d=>m*=CHART[a][d]);
+      b[m].push(a);
+    });
+    return CATS.map(c=>group(c,b[c.k])).join('');
+  }
+
+  function renderAtk(){
+    const best=TYPES.map((_,d)=>Math.max.apply(null,moves.map(a=>CHART[a][d])));
+    const pick=f=>TYPES.map((_,d)=>d).filter(d=>f(best[d]));
+    const ACATS=[
+      {k:2,cls:'c2',mult:'×2',name:'こうかばつぐん'},
+      {k:1,cls:'c1',mult:'×1',name:'こうかあり',dim:true},
+      {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ（これ以上は出せない）'},
+      {k:0,cls:'c0',mult:'×0',name:'効果なし（全部通らない）'}
+    ];
+    return '<div class="sect">選んだ技のうち、いちばん効く倍率で見たとき</div>'
+      +ACATS.map(c=>group(c,pick(v=>v===c.k))).join('');
+  }
+
+  function renderHero(){
+    const orb=$('#orb'), nm=$('#hname');
+    const arr=tab==='def'?sel:moves;
+    orb.className='orb'+(arr.length?' on':'')+(arr.length>=2?' two':'');
+    orb.innerHTML='';
+    orb.style.background=orbBackground(arr);
+    if(tab==='def'){
+      if(sel.length){
+        nm.className='hname';
+        nm.textContent=sel.map(i=>TYPES[i].n).join(' / ');
+        $('#hsub').textContent=sel.length===2?'2タイプ':'1タイプ（もう1つ選べます）';
+      }else{
+        nm.className='hname none';
+        nm.textContent='タイプを選んでください';
+        $('#hsub').textContent='2つまで選べます';
+      }
+    }else{
+      if(moves.length){
+        nm.className='hname';
+        nm.textContent=moves.map(i=>TYPES[i].n).join(' / ');
+        $('#hsub').textContent='技のタイプ '+moves.length+'/4';
+      }else{
+        nm.className='hname none';
+        nm.textContent='技のタイプを選んでください';
+        $('#hsub').textContent='最大4つまで選べます';
+      }
+    }
+  }
+
+  function renderPalette(){
+    const isDef=tab==='def';
+    $('#pt').textContent=isDef?'自分のタイプ':'技のタイプ';
+    $('#phint').textContent=isDef?'3つ目を選ぶと古い方が外れます':'5つ目を選ぶと古い方が外れます（最大4つ）';
+    $('#clear').textContent=isDef?'選択をクリア':'技をすべて空にする';
+    const arr=isDef?sel:moves;
+    $('#palette').innerHTML=TYPES.map((t,i)=>{
+      const on=arr.includes(i);
+      return '<button type="button" class="tp'+(on?' sel':'')+'" data-type="'+i+'" aria-pressed="'+on+'" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</button>';
+    }).join('');
+  }
+
+  function renderResults(){
+    document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+    const out=$('#out'), foot=$('#foot');
+    if(tab==='def'){
+      foot.textContent='攻撃タイプごとの倍率です。2タイプの場合は倍率をかけ合わせています（×2と×2なら×4、×2と×½なら×1）。';
+      out.innerHTML=sel.length?renderDef():'<div class="empty">上でタイプを選ぶと、ここに相性が表示されます。</div>';
+    }else{
+      foot.textContent='覚えさせる技のタイプを最大4つ選ぶと、相手のタイプ1つに対して、その中でいちばん効く倍率で分けて表示します。自分のタイプとの一致（タイプ一致ボーナス）は考えていません。';
+      out.innerHTML=moves.length?renderAtk():'<div class="empty">上で技のタイプを選ぶと、ここに結果が表示されます。</div>';
+    }
+  }
+
+  function renderAll(){renderHero();renderPalette();renderResults();}
+
+  document.addEventListener('click',function(e){
+    const tp=e.target.closest('.tp');
+    if(tp){
+      const i=+tp.dataset.type;
+      if(tab==='def'){
+        const p=sel.indexOf(i);
+        if(p>=0) sel.splice(p,1);
+        else{ if(sel.length>=2) sel.shift(); sel.push(i); }
+      }else{
+        const p=moves.indexOf(i);
+        if(p>=0) moves.splice(p,1);
+        else{ if(moves.length>=4) moves.shift(); moves.push(i); }
+      }
+      save(); renderAll(); return;
+    }
+    const sb=e.target.closest('.seg button');
+    if(sb){tab=sb.dataset.tab; renderAll();}
+  });
+  $('#clear').addEventListener('click',function(){
+    if(tab==='def') sel=[]; else moves=[];
+    save(); renderAll();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
