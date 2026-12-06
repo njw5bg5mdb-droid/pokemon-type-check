@@ -54,14 +54,10 @@ h2{margin:0; font-size:15px; font-weight:900;}
   border:3px dashed var(--muted); background:transparent;
 }
 .orb.on{border:3px solid var(--ink);}
-.orb.two::before{
-  content:""; position:absolute; left:0; right:0; top:50%; height:3px;
-  background:var(--ink); transform:translateY(-1.5px); z-index:1;
-}
 .orb::after{
   content:""; position:absolute; inset:0; margin:auto;
   width:34%; height:34%; border-radius:50%; background:var(--surface);
-  border:3px solid var(--ink);
+  border:3px solid var(--ink); z-index:2;
 }
 .orb:not(.on)::after{border-color:var(--muted);}
 .htxt{min-width:0;}
@@ -143,18 +139,18 @@ h2{margin:0; font-size:15px; font-weight:900;}
     <button type="button" data-tab="atk" aria-pressed="false">攻める（技のタイプ）</button>
   </div>
 
-  <section class="panel" aria-labelledby="pt">
-    <div class="sech"><h2 id="pt">自分のタイプ</h2><span class="hint" id="phint">3つ目を選ぶと古い方が外れます</span></div>
-    <div class="palette" id="palette"></div>
-    <div class="acts"><button type="button" class="ghost" id="clear">選択をクリア</button></div>
-  </section>
-
   <section class="hero" aria-live="polite">
     <span class="orb" id="orb"></span>
     <div class="htxt">
       <div class="hname none" id="hname">タイプを選んでください</div>
       <div class="hsub" id="hsub">2つまで選べます</div>
     </div>
+  </section>
+
+  <section class="panel" aria-labelledby="pt">
+    <div class="sech"><h2 id="pt">自分のタイプ</h2><span class="hint" id="phint">3つ目を選ぶと古い方が外れます</span></div>
+    <div class="palette" id="palette"></div>
+    <div class="acts"><button type="button" class="ghost" id="clear">選択をクリア</button></div>
   </section>
 
   <section class="results" aria-labelledby="rt">
@@ -236,7 +232,7 @@ h2{margin:0; font-size:15px; font-weight:900;}
   function orbBackground(ts){
     if(!ts.length) return 'transparent';
     if(ts.length===1){
-      return 'linear-gradient(to bottom, '+TYPES[ts[0]].c+' 0 50%, transparent 50% 100%)';
+      return 'linear-gradient(to bottom, '+TYPES[ts[0]].c+' 0 50%, var(--surface) 50% 100%)';
     }
     const step=360/ts.length;
     const stops=[];
@@ -245,7 +241,7 @@ h2{margin:0; font-size:15px; font-weight:900;}
       const end=((n+1)*step).toFixed(3);
       stops.push(TYPES[i].c+' '+start+'deg '+end+'deg');
     });
-    return 'conic-gradient(from -90deg, '+stops.join(', ')+')';
+    return 'linear-gradient(to bottom, transparent 0 50%, var(--surface) 50% 100%), conic-gradient(from -90deg, '+stops.join(', ')+')';
   }
 
   function group(c,list){
