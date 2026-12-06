@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>1体タイプ相性チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#F2F4F8; --surface:#FFFFFF; --ink:#141B2E; --muted:#5B657D;
+  --line:#D3D9E6; --soft:#E7EBF3; --accent:#2450F5;
+  --font:"Zen Kaku Gothic New","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic","Meiryo",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1220; --surface:#182033; --ink:#EAEFFA; --muted:#9AA6C2;
+    --line:#2B3653; --soft:#222B44; --accent:#8FA8FF;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1220; --surface:#182033; --ink:#EAEFFA; --muted:#9AA6C2;
+  --line:#2B3653; --soft:#222B44; --accent:#8FA8FF;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+*,*::before,*::after{box-sizing:inherit;}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:var(--font); font-weight:500; line-height:1.5;
+  -webkit-text-size-adjust:100%;
+}
+button{font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px;}
+
+.wrap{max-width:720px; margin:0 auto; padding:18px 12px 48px;}
+h1{margin:0; font-size:22px; font-weight:900; letter-spacing:.01em;}
+.sub{margin:2px 0 0; color:var(--muted); font-size:13px;}
+h2{margin:0; font-size:15px; font-weight:900;}
+.hint{color:var(--muted); font-size:12px;}
+.sech{display:flex; align-items:baseline; justify-content:space-between; gap:8px;}
+
+/* ---- hero orb ---- */
+.hero{display:flex; align-items:center; gap:16px; margin-top:20px; padding:14px; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
+.orb{
+  position:relative; flex:none; width:84px; height:84px; border-radius:50%;
+  border:3px dashed var(--muted); background:transparent;
+}
+.orb.on{border:3px solid var(--ink);}
+.orb.two::before{
+  content:""; position:absolute; left:0; right:0; top:50%; height:3px;
+  background:var(--ink); transform:translateY(-1.5px);
+}
+.orb::after{
+  content:""; position:absolute; inset:0; margin:auto;
+  width:34%; height:34%; border-radius:50%; background:var(--surface);
+  border:3px solid var(--ink);
+}
+.orb:not(.on)::after{border-color:var(--muted);}
+.htxt{min-width:0;}
+.hname{font-size:20px; font-weight:900; line-height:1.3;}
+.hname.none{font-size:15px; color:var(--muted); font-weight:700;}
+.hsub{margin-top:2px; font-size:12px; color:var(--muted);}
+.htypes{display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;}
+
+/* ---- palette ---- */
+.panel{margin-top:14px; padding:14px 12px 12px; background:var(--surface); border:1px solid var(--line); border-radius:14px;}
+.palette{display:grid; grid-template-columns:repeat(auto-fill,minmax(76px,1fr)); gap:8px; margin-top:10px;}
+.tp{border:0; min-height:44px; border-radius:10px; font-size:13px; font-weight:700; padding:0 4px;}
+.tp.sel{box-shadow:0 0 0 3px var(--surface), 0 0 0 5px var(--ink);}
+.tp.sel::before{content:"✓ "; font-weight:900;}
+.acts{display:flex; gap:8px; margin-top:12px;}
+.ghost{
+  border:1px solid var(--line); background:var(--surface); border-radius:10px;
+  padding:0 14px; min-height:44px; font-size:13px; font-weight:700;
+}
+
+/* ---- results ---- */
+.results{margin-top:26px;}
+.seg{display:flex; gap:3px; padding:3px; margin-top:10px; background:var(--soft); border-radius:11px;}
+.seg button{
+  flex:1; border:0; background:transparent; border-radius:8px; min-height:42px;
+  font-size:13.5px; font-weight:700; color:var(--muted); padding:0 4px;
+}
+.seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.18);}
+
+.c0{--c:125 138 168;} .c25{--c:14 138 75;} .c5{--c:70 180 110;}
+.c1{--c:128 138 160;} .c2{--c:245 159 0;} .c4{--c:224 49 49;}
+
+.grp{
+  margin-top:10px; padding:10px 12px 12px; background:var(--surface);
+  border:1px solid var(--line); border-left:6px solid rgb(var(--c)); border-radius:12px;
+}
+.gh{display:flex; align-items:baseline; gap:8px;}
+.gm{font-size:18px; font-weight:900; min-width:2.2em;}
+.gn{font-size:14px; font-weight:900;}
+.gc{margin-left:auto; font-size:12px; color:var(--muted); font-weight:700;}
+.chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+.tb{
+  display:inline-block; padding:5px 12px; border-radius:8px; font-size:13px; font-weight:700;
+  line-height:1.4; white-space:nowrap;
+}
+.none{color:var(--muted); font-size:13px; opacity:.7;}
+.grp.dim{opacity:.85;}
+.grp.dim .gm, .grp.dim .gn{color:var(--muted);}
+
+.sect{margin-top:16px; font-size:14px; font-weight:900; display:flex; align-items:center; gap:8px;}
+.sect .tb{padding:3px 10px; font-size:12px;}
+.empty{margin-top:14px; padding:22px 14px; text-align:center; color:var(--muted); font-size:14px; border:1px dashed var(--line); border-radius:12px;}
+.foot{margin-top:18px; color:var(--muted); font-size:12px; line-height:1.7;}
+
+@media (min-width:520px){
+  .wrap{padding-top:28px;}
+  h1{font-size:26px;}
+  .hname{font-size:24px;}
+  .orb{width:96px; height:96px;}
+}
+@media (prefers-reduced-motion:no-preference){
+  .tp,.seg button{transition:box-shadow .12s ease, background-color .12s ease;}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>1体タイプ相性チェック</h1>
+    <p class="sub">ポケモンチャンピオンズ（18タイプ）。1体分のタイプを選ぶと、受けたときと攻めたときの相性が分かります。</p>
+  </header>
+
+  <section class="hero" aria-live="polite">
+    <span class="orb" id="orb"></span>
+    <div class="htxt">
+      <div class="hname none" id="hname">タイプを選んでください</div>
+      <div class="hsub" id="hsub">2つまで選べます</div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="pt">
+    <div class="sech"><h2 id="pt">タイプ</h2><span class="hint">3つ目を選ぶと古い方が外れます</span></div>
+    <div class="palette" id="palette"></div>
+    <div class="acts"><button type="button" class="ghost" id="clear">選択をクリア</button></div>
+  </section>
+
+  <section class="results" aria-labelledby="rt">
+    <h2 id="rt">相性</h2>
+    <div class="seg" role="group" aria-label="表示切り替え">
+      <button type="button" data-tab="def" aria-pressed="true">受ける（防御）</button>
+      <button type="button" data-tab="atk" aria-pressed="false">攻める（一致技）</button>
+    </div>
+    <div id="out"></div>
+    <p class="foot">受ける側は、攻撃タイプごとの倍率です。2タイプの場合は倍率をかけ合わせています（×2と×2なら×4、×2と×½なら×1）。攻める側は、そのタイプの技（一致技）を相手のタイプ1つに当てたときの倍率です。</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  const TYPES=[
+    {n:'ノーマル',c:'#A8A77A'},{n:'ほのお',c:'#EE8130'},{n:'みず',c:'#6390F0'},
+    {n:'でんき',c:'#F7D02C'},{n:'くさ',c:'#7AC74C'},{n:'こおり',c:'#96D9D6'},
+    {n:'かくとう',c:'#C22E28'},{n:'どく',c:'#A33EA1'},{n:'じめん',c:'#E2BF65'},
+    {n:'ひこう',c:'#A98FF3'},{n:'エスパー',c:'#F95587'},{n:'むし',c:'#A6B91A'},
+    {n:'いわ',c:'#B6A136'},{n:'ゴースト',c:'#735797'},{n:'ドラゴン',c:'#6F35FC'},
+    {n:'あく',c:'#705746'},{n:'はがね',c:'#B7B7CE'},{n:'フェアリー',c:'#D685AD'}
+  ];
+  const IDX={}; TYPES.forEach((t,i)=>IDX[t.n]=i);
+
+  const RULES={
+    'ノーマル':{se:[],nve:['いわ','はがね'],no:['ゴースト']},
+    'ほのお':{se:['くさ','こおり','むし','はがね'],nve:['ほのお','みず','いわ','ドラゴン'],no:[]},
+    'みず':{se:['ほのお','じめん','いわ'],nve:['みず','くさ','ドラゴン'],no:[]},
+    'でんき':{se:['みず','ひこう'],nve:['でんき','くさ','ドラゴン'],no:['じめん']},
+    'くさ':{se:['みず','じめん','いわ'],nve:['ほのお','くさ','どく','ひこう','むし','ドラゴン','はがね'],no:[]},
+    'こおり':{se:['くさ','じめん','ひこう','ドラゴン'],nve:['ほのお','みず','こおり','はがね'],no:[]},
+    'かくとう':{se:['ノーマル','こおり','いわ','あく','はがね'],nve:['どく','ひこう','エスパー','むし','フェアリー'],no:['ゴースト']},
+    'どく':{se:['くさ','フェアリー'],nve:['どく','じめん','いわ','ゴースト'],no:['はがね']},
+    'じめん':{se:['ほのお','でんき','どく','いわ','はがね'],nve:['くさ','むし'],no:['ひこう']},
+    'ひこう':{se:['くさ','かくとう','むし'],nve:['でんき','いわ','はがね'],no:[]},
+    'エスパー':{se:['かくとう','どく'],nve:['エスパー','はがね'],no:['あく']},
+    'むし':{se:['くさ','エスパー','あく'],nve:['ほのお','かくとう','どく','ひこう','ゴースト','はがね','フェアリー'],no:[]},
+    'いわ':{se:['ほのお','こおり','ひこう','むし'],nve:['かくとう','じめん','はがね'],no:[]},
+    'ゴースト':{se:['エスパー','ゴースト'],nve:['あく'],no:['ノーマル']},
+    'ドラゴン':{se:['ドラゴン'],nve:['はがね'],no:['フェアリー']},
+    'あく':{se:['エスパー','ゴースト'],nve:['かくとう','あく','フェアリー'],no:[]},
+    'はがね':{se:['こおり','いわ','フェアリー'],nve:['ほのお','みず','でんき','はがね'],no:[]},
+    'フェアリー':{se:['かくとう','ドラゴン','あく'],nve:['ほのお','どく','はがね'],no:[]}
+  };
+  const CHART=TYPES.map(()=>TYPES.map(()=>1));
+  Object.keys(RULES).forEach(a=>{
+    const r=RULES[a], ai=IDX[a];
+    r.se.forEach(d=>CHART[ai][IDX[d]]=2);
+    r.nve.forEach(d=>CHART[ai][IDX[d]]=0.5);
+    r.no.forEach(d=>CHART[ai][IDX[d]]=0);
+  });
+
+  // shown from worst-for-me to best-for-me (defense)
+  const CATS=[
+    {k:4,cls:'c4',mult:'×4',name:'ちょうばつぐん'},
+    {k:2,cls:'c2',mult:'×2',name:'こうかばつぐん'},
+    {k:1,cls:'c1',mult:'×1',name:'こうかあり',dim:true},
+    {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ'},
+    {k:0.25,cls:'c25',mult:'×¼',name:'かなりいまひとつ'},
+    {k:0,cls:'c0',mult:'×0',name:'効果なし'}
+  ];
+
+  const KEY='pc1Types';
+  let sel=[], tab='def';
+  try{
+    const s=JSON.parse(localStorage.getItem(KEY));
+    if(Array.isArray(s)&&s.length<=2&&new Set(s).size===s.length&&s.every(i=>Number.isInteger(i)&&i>=0&&i<18)) sel=s;
+  }catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(sel));}catch(e){}}
+
+  const $=s=>document.querySelector(s);
+  function fg(hex){
+    const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+    return (0.299*r+0.587*g+0.114*b)>150?'#141B2E':'#FFFFFF';
+  }
+  function tb(i){
+    const t=TYPES[i];
+    return '<span class="tb" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</span>';
+  }
+  function orbBg(ts){
+    if(!ts.length) return 'transparent';
+    if(ts.length===1) return TYPES[ts[0]].c;
+    return 'linear-gradient(180deg,'+TYPES[ts[0]].c+' 50%,'+TYPES[ts[1]].c+' 50%)';
+  }
+
+  function group(c,list){
+    return '<div class="grp '+c.cls+(c.dim?' dim':'')+'">'
+      +'<div class="gh"><span class="gm">'+c.mult+'</span><span class="gn">'+c.name+'</span><span class="gc">'+list.length+'タイプ</span></div>'
+      +'<div class="chips">'+(list.length?list.map(tb).join(''):'<span class="none">なし</span>')+'</div>'
+      +'</div>';
+  }
+
+  function renderDef(){
+    const b={0:[],0.25:[],0.5:[],1:[],2:[],4:[]};
+    TYPES.forEach((_,a)=>{
+      let m=1; sel.forEach(d=>m*=CHART[a][d]);
+      b[m].push(a);
+    });
+    return CATS.map(c=>group(c,b[c.k])).join('');
+  }
+
+  function renderAtk(){
+    // combined (best of own types)
+    const best=TYPES.map((_,d)=>Math.max.apply(null,sel.map(a=>CHART[a][d])));
+    const pick=f=>TYPES.map((_,d)=>d).filter(d=>f(best[d]));
+    const ACATS=[
+      {k:2,cls:'c2',mult:'×2',name:'こうかばつぐん'},
+      {k:1,cls:'c1',mult:'×1',name:'こうかあり',dim:true},
+      {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ'},
+      {k:0,cls:'c0',mult:'×0',name:'効果なし'}
+    ];
+    let html='';
+    if(sel.length===2){
+      html+='<div class="sect">どちらかの一致技で見たとき</div>';
+    }
+    html+=ACATS.map(c=>group(c,pick(v=>v===c.k))).join('');
+    if(sel.length===2){
+      sel.forEach(a=>{
+        html+='<div class="sect">'+tb(a)+'<span>タイプの技だけで見たとき</span></div>';
+        html+=ACATS.filter(c=>c.k!==1).map(c=>group(c,TYPES.map((_,d)=>d).filter(d=>CHART[a][d]===c.k))).join('');
+      });
+    }
+    return html;
+  }
+
+  function renderHero(){
+    const orb=$('#orb');
+    orb.className='orb'+(sel.length?' on':'')+(sel.length===2?' two':'');
+    orb.style.background=orbBg(sel);
+    const nm=$('#hname');
+    if(sel.length){
+      nm.className='hname';
+      nm.textContent=sel.map(i=>TYPES[i].n).join(' / ');
+      $('#hsub').textContent=sel.length===2?'2タイプ':'1タイプ（もう1つ選べます）';
+    }else{
+      nm.className='hname none';
+      nm.textContent='タイプを選んでください';
+      $('#hsub').textContent='2つまで選べます';
+    }
+  }
+
+  function renderPalette(){
+    $('#palette').innerHTML=TYPES.map((t,i)=>{
+      const on=sel.includes(i);
+      return '<button type="button" class="tp'+(on?' sel':'')+'" data-type="'+i+'" aria-pressed="'+on+'" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</button>';
+    }).join('');
+  }
+
+  function renderResults(){
+    document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
+    const out=$('#out');
+    if(!sel.length){
+      out.innerHTML='<div class="empty">上でタイプを選ぶと、ここに相性が表示されます。</div>';
+      return;
+    }
+    out.innerHTML=tab==='def'?renderDef():renderAtk();
+  }
+
+  function renderAll(){renderHero();renderPalette();renderResults();}
+
+  document.addEventListener('click',function(e){
+    const tp=e.target.closest('.tp');
+    if(tp){
+      const i=+tp.dataset.type, p=sel.indexOf(i);
+      if(p>=0) sel.splice(p,1);
+      else{ if(sel.length>=2) sel.shift(); sel.push(i); }
+      save(); renderAll(); return;
+    }
+    const sb=e.target.closest('.seg button');
+    if(sb){tab=sb.dataset.tab; renderResults();}
+  });
+  $('#clear').addEventListener('click',function(){sel=[];save();renderAll();});
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
