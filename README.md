@@ -1,2 +1,2 @@
-# Pok-mon-Type-Check
+# pokemon-type-check
 ポケモンのタイプ相性をチェックするサイト。2つまでタイプを選ぶことでダメージ倍率を確認できます。
