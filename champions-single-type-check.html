@@ -54,14 +54,16 @@ h2{margin:0; font-size:15px; font-weight:900;}
   border:3px dashed var(--muted); background:transparent;
 }
 .orb.on{border:3px solid var(--ink);}
-.orb.two::before{
-  content:""; position:absolute; left:0; right:0; top:50%; height:3px;
-  background:var(--ink); transform:translateY(-1.5px);
+.orb::before{
+  content:""; position:absolute; left:0; right:0; top:50%;
+  height:3px; background:var(--ink); transform:translateY(-50%);
+  z-index:1; pointer-events:none;
 }
+.orb:not(.on)::before{background:var(--muted);}
 .orb::after{
   content:""; position:absolute; inset:0; margin:auto;
   width:34%; height:34%; border-radius:50%; background:var(--surface);
-  border:3px solid var(--ink);
+  border:3px solid var(--ink); z-index:2; background:var(--surface);
 }
 .orb:not(.on)::after{border-color:var(--muted);}
 .htxt{min-width:0;}
@@ -125,14 +127,23 @@ h2{margin:0; font-size:15px; font-weight:900;}
 @media (prefers-reduced-motion:no-preference){
   .tp,.seg button{transition:box-shadow .12s ease, background-color .12s ease;}
 }
+
+/* ---- radial type segments ---- */
+.orb{ overflow:hidden; }
+.hide{display:none !important;}
 </style>
 </head>
 <body>
 <main class="wrap">
   <header>
     <h1>1体タイプ相性チェック</h1>
-    <p class="sub">ポケモンチャンピオンズ（18タイプ）。1体分のタイプを選ぶと、受けたときと攻めたときの相性が分かります。</p>
+    <p class="sub">ポケモンチャンピオンズ（18タイプ）。受けるときは自分のタイプ、攻めるときは覚えさせる技のタイプを選びます。</p>
   </header>
+
+  <div class="seg" role="group" aria-label="モード切り替え" style="margin-top:18px">
+    <button type="button" data-tab="def" aria-pressed="true">受ける（防御）</button>
+    <button type="button" data-tab="atk" aria-pressed="false">攻める（技のタイプ）</button>
+  </div>
 
   <section class="hero" aria-live="polite">
     <span class="orb" id="orb"></span>
@@ -143,19 +154,15 @@ h2{margin:0; font-size:15px; font-weight:900;}
   </section>
 
   <section class="panel" aria-labelledby="pt">
-    <div class="sech"><h2 id="pt">タイプ</h2><span class="hint">3つ目を選ぶと古い方が外れます</span></div>
+    <div class="sech"><h2 id="pt">自分のタイプ</h2><span class="hint" id="phint">3つ目を選ぶと古い方が外れます</span></div>
     <div class="palette" id="palette"></div>
     <div class="acts"><button type="button" class="ghost" id="clear">選択をクリア</button></div>
   </section>
 
   <section class="results" aria-labelledby="rt">
     <h2 id="rt">相性</h2>
-    <div class="seg" role="group" aria-label="表示切り替え">
-      <button type="button" data-tab="def" aria-pressed="true">受ける（防御）</button>
-      <button type="button" data-tab="atk" aria-pressed="false">攻める（一致技）</button>
-    </div>
     <div id="out"></div>
-    <p class="foot">受ける側は、攻撃タイプごとの倍率です。2タイプの場合は倍率をかけ合わせています（×2と×2なら×4、×2と×½なら×1）。攻める側は、そのタイプの技（一致技）を相手のタイプ1つに当てたときの倍率です。</p>
+    <p class="foot" id="foot"></p>
   </section>
 </main>
 
@@ -209,13 +216,15 @@ h2{margin:0; font-size:15px; font-weight:900;}
     {k:0,cls:'c0',mult:'×0',name:'効果なし'}
   ];
 
-  const KEY='pc1Types';
-  let sel=[], tab='def';
+  const KEY='pc1Types', KEYM='pc1Moves';
+  let sel=[], moves=[], tab='def';
   try{
-    const s=JSON.parse(localStorage.getItem(KEY));
-    if(Array.isArray(s)&&s.length<=2&&new Set(s).size===s.length&&s.every(i=>Number.isInteger(i)&&i>=0&&i<18)) sel=s;
+    const s1=JSON.parse(localStorage.getItem(KEY));
+    if(Array.isArray(s1)&&s1.length<=2&&new Set(s1).size===s1.length&&s1.every(i=>Number.isInteger(i)&&i>=0&&i<18)) sel=s1;
+    const s2=JSON.parse(localStorage.getItem(KEYM));
+    if(Array.isArray(s2)&&s2.length<=4&&new Set(s2).size===s2.length&&s2.every(i=>Number.isInteger(i)&&i>=0&&i<18)) moves=s2;
   }catch(e){}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(sel));}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(sel));localStorage.setItem(KEYM,JSON.stringify(moves));}catch(e){}}
 
   const $=s=>document.querySelector(s);
   function fg(hex){
@@ -226,10 +235,22 @@ h2{margin:0; font-size:15px; font-weight:900;}
     const t=TYPES[i];
     return '<span class="tb" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</span>';
   }
-  function orbBg(ts){
+  function orbBackground(ts){
     if(!ts.length) return 'transparent';
-    if(ts.length===1) return TYPES[ts[0]].c;
-    return 'linear-gradient(180deg,'+TYPES[ts[0]].c+' 50%,'+TYPES[ts[1]].c+' 50%)';
+
+    const step = 180 / ts.length;
+    const stops = [];
+    ts.forEach((i, n) => {
+      const from = (n * step).toFixed(3);
+      const to = ((n + 1) * step).toFixed(3);
+      stops.push(TYPES[i].c + ' ' + from + 'deg ' + to + 'deg');
+    });
+
+    // The selected colors occupy only the upper half; the lower half stays
+    // the normal ball surface color. This works identically for 1–4 types.
+    return 'linear-gradient(to bottom, transparent 0 50%, var(--surface) 50% 100%), '
+      + 'conic-gradient(from -90deg, ' + stops.join(', ')
+      + ', var(--surface) 180deg 360deg)';
   }
 
   function group(c,list){
@@ -249,60 +270,69 @@ h2{margin:0; font-size:15px; font-weight:900;}
   }
 
   function renderAtk(){
-    // combined (best of own types)
-    const best=TYPES.map((_,d)=>Math.max.apply(null,sel.map(a=>CHART[a][d])));
+    const best=TYPES.map((_,d)=>Math.max.apply(null,moves.map(a=>CHART[a][d])));
     const pick=f=>TYPES.map((_,d)=>d).filter(d=>f(best[d]));
     const ACATS=[
       {k:2,cls:'c2',mult:'×2',name:'こうかばつぐん'},
       {k:1,cls:'c1',mult:'×1',name:'こうかあり',dim:true},
-      {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ'},
-      {k:0,cls:'c0',mult:'×0',name:'効果なし'}
+      {k:0.5,cls:'c5',mult:'×½',name:'いまひとつ（これ以上は出せない）'},
+      {k:0,cls:'c0',mult:'×0',name:'効果なし（全部通らない）'}
     ];
-    let html='';
-    if(sel.length===2){
-      html+='<div class="sect">どちらかの一致技で見たとき</div>';
-    }
-    html+=ACATS.map(c=>group(c,pick(v=>v===c.k))).join('');
-    if(sel.length===2){
-      sel.forEach(a=>{
-        html+='<div class="sect">'+tb(a)+'<span>タイプの技だけで見たとき</span></div>';
-        html+=ACATS.filter(c=>c.k!==1).map(c=>group(c,TYPES.map((_,d)=>d).filter(d=>CHART[a][d]===c.k))).join('');
-      });
-    }
-    return html;
+    return '<div class="sect">選んだ技のうち、いちばん効く倍率で見たとき</div>'
+      +ACATS.map(c=>group(c,pick(v=>v===c.k))).join('');
   }
 
   function renderHero(){
-    const orb=$('#orb');
-    orb.className='orb'+(sel.length?' on':'')+(sel.length===2?' two':'');
-    orb.style.background=orbBg(sel);
-    const nm=$('#hname');
-    if(sel.length){
-      nm.className='hname';
-      nm.textContent=sel.map(i=>TYPES[i].n).join(' / ');
-      $('#hsub').textContent=sel.length===2?'2タイプ':'1タイプ（もう1つ選べます）';
+    const orb=$('#orb'), nm=$('#hname');
+    const arr=tab==='def'?sel:moves;
+    orb.className='orb'+(arr.length?' on':'')+(arr.length>=2?' two':'');
+    orb.innerHTML='';
+    orb.style.background=orbBackground(arr);
+    if(tab==='def'){
+      if(sel.length){
+        nm.className='hname';
+        nm.textContent=sel.map(i=>TYPES[i].n).join(' / ');
+        $('#hsub').textContent=sel.length===2?'2タイプ':'1タイプ（もう1つ選べます）';
+      }else{
+        nm.className='hname none';
+        nm.textContent='タイプを選んでください';
+        $('#hsub').textContent='2つまで選べます';
+      }
     }else{
-      nm.className='hname none';
-      nm.textContent='タイプを選んでください';
-      $('#hsub').textContent='2つまで選べます';
+      if(moves.length){
+        nm.className='hname';
+        nm.textContent=moves.map(i=>TYPES[i].n).join(' / ');
+        $('#hsub').textContent='技のタイプ '+moves.length+'/4';
+      }else{
+        nm.className='hname none';
+        nm.textContent='技のタイプを選んでください';
+        $('#hsub').textContent='最大4つまで選べます';
+      }
     }
   }
 
   function renderPalette(){
+    const isDef=tab==='def';
+    $('#pt').textContent=isDef?'自分のタイプ':'技のタイプ';
+    $('#phint').textContent=isDef?'3つ目を選ぶと古い方が外れます':'5つ目を選ぶと古い方が外れます（最大4つ）';
+    $('#clear').textContent=isDef?'選択をクリア':'技をすべて空にする';
+    const arr=isDef?sel:moves;
     $('#palette').innerHTML=TYPES.map((t,i)=>{
-      const on=sel.includes(i);
+      const on=arr.includes(i);
       return '<button type="button" class="tp'+(on?' sel':'')+'" data-type="'+i+'" aria-pressed="'+on+'" style="background:'+t.c+';color:'+fg(t.c)+'">'+t.n+'</button>';
     }).join('');
   }
 
   function renderResults(){
     document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===tab)));
-    const out=$('#out');
-    if(!sel.length){
-      out.innerHTML='<div class="empty">上でタイプを選ぶと、ここに相性が表示されます。</div>';
-      return;
+    const out=$('#out'), foot=$('#foot');
+    if(tab==='def'){
+      foot.textContent='攻撃タイプごとの倍率です。2タイプの場合は倍率をかけ合わせています（×2と×2なら×4、×2と×½なら×1）。';
+      out.innerHTML=sel.length?renderDef():'<div class="empty">上でタイプを選ぶと、ここに相性が表示されます。</div>';
+    }else{
+      foot.textContent='覚えさせる技のタイプを最大4つ選ぶと、相手のタイプ1つに対して、その中でいちばん効く倍率で分けて表示します。自分のタイプとの一致（タイプ一致ボーナス）は考えていません。';
+      out.innerHTML=moves.length?renderAtk():'<div class="empty">上で技のタイプを選ぶと、ここに結果が表示されます。</div>';
     }
-    out.innerHTML=tab==='def'?renderDef():renderAtk();
   }
 
   function renderAll(){renderHero();renderPalette();renderResults();}
@@ -310,15 +340,25 @@ h2{margin:0; font-size:15px; font-weight:900;}
   document.addEventListener('click',function(e){
     const tp=e.target.closest('.tp');
     if(tp){
-      const i=+tp.dataset.type, p=sel.indexOf(i);
-      if(p>=0) sel.splice(p,1);
-      else{ if(sel.length>=2) sel.shift(); sel.push(i); }
+      const i=+tp.dataset.type;
+      if(tab==='def'){
+        const p=sel.indexOf(i);
+        if(p>=0) sel.splice(p,1);
+        else{ if(sel.length>=2) sel.shift(); sel.push(i); }
+      }else{
+        const p=moves.indexOf(i);
+        if(p>=0) moves.splice(p,1);
+        else{ if(moves.length>=4) moves.shift(); moves.push(i); }
+      }
       save(); renderAll(); return;
     }
     const sb=e.target.closest('.seg button');
-    if(sb){tab=sb.dataset.tab; renderResults();}
+    if(sb){tab=sb.dataset.tab; renderAll();}
   });
-  $('#clear').addEventListener('click',function(){sel=[];save();renderAll();});
+  $('#clear').addEventListener('click',function(){
+    if(tab==='def') sel=[]; else moves=[];
+    save(); renderAll();
+  });
 
   renderAll();
 })();
